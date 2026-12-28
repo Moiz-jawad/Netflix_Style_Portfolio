@@ -24,6 +24,18 @@ const SmoothScroll = ({ children, enabled = true }) => {
       lenisRef.current?.lenis?.raf(time * 1000);
     };
 
+    const syncEnabled = () => {
+      const lenis = lenisRef.current?.lenis;
+      if (!lenis) return;
+      // Reduced motion: native scrolling. stop() would block scrolling altogether.
+      lenis.options.smoothWheel = !reduce.matches;
+      if (!enabled) lenis.stop();
+      else {
+        lenis.start();
+        ScrollTrigger.refresh();
+      }
+    };
+
     const bind = () => {
       const lenis = lenisRef.current?.lenis;
       if (!lenis || bound) return !!lenis;
@@ -31,6 +43,8 @@ const SmoothScroll = ({ children, enabled = true }) => {
       gsap.ticker.add(update);
       gsap.ticker.lagSmoothing(0);
       bound = true;
+      // Lenis may not exist yet on mount, so apply enabled/stopped once it does.
+      syncEnabled();
       ScrollTrigger.refresh();
       return true;
     };
@@ -43,17 +57,6 @@ const SmoothScroll = ({ children, enabled = true }) => {
       timer = window.setTimeout(tryBind, 40);
     };
     tryBind();
-
-    const syncEnabled = () => {
-      const lenis = lenisRef.current?.lenis;
-      if (!lenis) return;
-      if (!enabled || reduce.matches) lenis.stop();
-      else {
-        lenis.start();
-        ScrollTrigger.refresh();
-      }
-    };
-    syncEnabled();
 
     const onReduceChange = () => syncEnabled();
     const onViewportChange = () => {
