@@ -3,6 +3,7 @@ import SmoothScroll from './components/SmoothScroll';
 import NetflixPreloader from './components/NetflixPreloader';
 import CustomCursor from './components/CustomCursor';
 import Navbar from './components/Navbar';
+import MacIntro from './components/MacIntro';
 import Hero from './components/Hero';
 import About from './components/About';
 import Expertise from './components/Expertise';
@@ -21,6 +22,7 @@ function App() {
         <CustomCursor />
         {/* Scrolls away with the page — not fixed */}
         <Navbar />
+        <MacIntro />
         <Hero />
         <About />
         <Expertise />
