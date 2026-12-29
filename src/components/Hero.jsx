@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useInView, useReducedMotion } from 'motion/react';
 import picture from '../assets/Portfolio/picture.png';
 import GlyphPortal from './ui/glyph-portal';
+import { MorphingText } from './ui/morphing-text';
+
+// The first morph starts on entry, so the name sits second: it is the first text to settle.
+const HEADLINES = ['FULL-STACK DEV', 'MOIZ JAWAD', 'FLUTTER DEV'];
 
 /**
  * Home entrance — Glyph Portal through "MOIZ" (Netflix-dark theme).
@@ -10,6 +15,10 @@ import GlyphPortal from './ui/glyph-portal';
  */
 const Hero = ({ still = false }) => {
   const [scrollLength, setScrollLength] = useState(2.2);
+  const headlineRef = useRef(null);
+  const inView = useInView(headlineRef);
+  const reduceMotion = useReducedMotion();
+  const morph = inView && !reduceMotion && !still;
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
@@ -84,9 +93,20 @@ const Hero = ({ still = false }) => {
                 Junior Flutter Developer at TeamX Pakistan
               </span>
             </div>
-            <h2 className="text-4xl md:text-6xl font-black tracking-tighter leading-[0.95] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
-              MOIZ <span className="text-white/95">JAWAD</span>
-            </h2>
+            <div
+              ref={headlineRef}
+              className="h-9 md:h-15 text-4xl md:text-6xl font-black tracking-tighter leading-none md:leading-none text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
+            >
+              <h2 className={morph ? 'sr-only' : undefined}>MOIZ JAWAD</h2>
+              {morph && (
+                <div aria-hidden="true">
+                  <MorphingText
+                    texts={HEADLINES}
+                    className="mx-0 h-full max-w-none text-left text-[length:inherit] lg:text-[length:inherit] md:h-full font-black leading-none whitespace-nowrap"
+                  />
+                </div>
+              )}
+            </div>
             <p className="text-sm md:text-base text-white/75 font-light leading-relaxed max-w-xl">
               Flutter and full-stack developer building scalable mobile and web applications, with
               React on the front end and Node.js, Express, MongoDB, and Supabase on the back end.
