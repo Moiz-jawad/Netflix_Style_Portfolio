@@ -86,6 +86,8 @@ export default function GlyphPortal({
   className,
   style,
   onProgress,
+  /** Hold the first frame, whatever the scroll position. */
+  still = false,
 }) {
   const uid = `gp-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const clipId = `${uid}-clip`;
@@ -244,6 +246,7 @@ export default function GlyphPortal({
     };
 
     const position = () => {
+      if (still) return 0;
       const origin = root ? root.getBoundingClientRect().top + root.clientTop : 0;
       return clamp((origin - section.getBoundingClientRect().top) / travel);
     };
@@ -457,7 +460,7 @@ export default function GlyphPortal({
       choices.removeEventListener('keydown', navigate);
       picker.removeEventListener('change', pick);
     };
-  }, [text, focusChar, interactive, fontFamily, weight, length, clipId, hasFront]);
+  }, [text, focusChar, interactive, fontFamily, weight, length, clipId, hasFront, still]);
 
   return (
     <section

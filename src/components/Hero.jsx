@@ -6,8 +6,9 @@ import GlyphPortal from './ui/glyph-portal';
  * Home entrance — Glyph Portal through "MOIZ" (Netflix-dark theme).
  * Scroll into the letter to reveal the intro stage.
  * Phone (≤767px): shorter scrollLength so zoom stays escapable (FR-007).
+ * `still` renders the frozen first frame (shown on the MacBook screen in MacIntro).
  */
-const Hero = () => {
+const Hero = ({ still = false }) => {
   const [scrollLength, setScrollLength] = useState(2.2);
 
   useEffect(() => {
@@ -19,11 +20,12 @@ const Hero = () => {
   }, []);
 
   return (
-    <div id="home" className="relative w-full bg-[#050505]">
+    <div id={still ? undefined : 'home'} className="relative w-full bg-[#050505]">
       <GlyphPortal
         word="MOIZ"
         focusChar="O"
         interactive
+        still={still}
         scrollLength={scrollLength}
         fontWeight={900}
         fontFamily='Impact, Haettenschweiler, "Arial Black", "Helvetica Neue", Arial, sans-serif'
