@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import SmoothScroll from './components/SmoothScroll';
-import NetflixPreloader from './components/NetflixPreloader';
-import CustomCursor from './components/CustomCursor';
-import Navbar from './components/Navbar';
-import MacIntro from './components/MacIntro';
-import Hero from './components/Hero';
-import About from './components/About';
-import Expertise from './components/Expertise';
-import Skills from './components/Skills';
-import Projects from './components/Projects';
-import Contact from './components/Contact';
-import Footer from './components/Footer';
+import SmoothScroll from './views/SmoothScroll';
+import NetflixPreloader from './views/NetflixPreloader';
+import CustomCursor from './views/CustomCursor';
+import Navbar from './views/Navbar';
+import MacIntro from './views/MacIntro';
+import Hero from './views/Hero';
+import About from './views/About';
+import Expertise from './views/Expertise';
+import Skills from './views/Skills';
+import Projects from './views/Projects';
+import Contact from './views/Contact';
+import Footer from './views/Footer';
 
 function App() {
   const [loading, setLoading] = useState(true);
