@@ -22,7 +22,7 @@ function App() {
         <CustomCursor />
         {/* Scrolls away with the page — not fixed */}
         <Navbar />
-        <MacIntro />
+        <MacIntro loading={loading} />
         <Hero />
         <About />
         <Expertise />
