@@ -1,4 +1,5 @@
 import React from 'react';
+import { sectionLinks } from '@/models/navigation';
 import FooterSocialIcons from './FooterSocialIcons';
 
 const Footer = () => {
@@ -19,12 +20,9 @@ const Footer = () => {
 
           {/* Quick Navigation Links */}
           <nav className="flex flex-wrap gap-x-4 gap-y-1 md:gap-8 text-xs font-mono uppercase tracking-widest text-white/70">
-            <a href="#home" className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">Home</a>
-            <a href="#about" className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">About</a>
-            <a href="#expertise" className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">Expertise</a>
-            <a href="#skills" className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">Skills</a>
-            <a href="#projects" className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">Projects</a>
-            <a href="#contact" className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">Contact</a>
+            {sectionLinks.map(([href, label]) => (
+              <a key={href} href={href} className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">{label}</a>
+            ))}
           </nav>
         </div>
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { profile } from '@/models/profile';
 
 /**
  * Premium animated social dock — adapted from 21st.dev Social Icons
@@ -7,7 +8,7 @@ import { useState } from 'react';
 const socials = [
   {
     name: 'Email',
-    href: 'mailto:moizjawaad@gmail.com',
+    href: `mailto:${profile.email}`,
     external: false,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-[18px]">
@@ -18,7 +19,7 @@ const socials = [
   },
   {
     name: 'Phone',
-    href: 'tel:+923035414205',
+    href: profile.phoneHref,
     external: false,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-[18px]">
@@ -28,7 +29,7 @@ const socials = [
   },
   {
     name: 'Site',
-    href: 'https://moizjawad.dev',
+    href: profile.siteHref,
     external: true,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-[18px]">
@@ -39,7 +40,7 @@ const socials = [
   },
   {
     name: 'GitHub',
-    href: 'https://github.com/Moiz-jawad',
+    href: profile.github,
     external: true,
     icon: (
       <svg viewBox="0 0 24 24" fill="currentColor" className="size-[18px]">
@@ -49,7 +50,7 @@ const socials = [
   },
   {
     name: 'LinkedIn',
-    href: 'https://pk.linkedin.com/in/moiz-jawad',
+    href: profile.linkedin,
     external: true,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-[18px]">

@@ -1,32 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import emailjs from '@emailjs/browser';
-
-// Public EmailJS IDs (safe in the client). Env overrides when set at build time (e.g. Render).
-// Production broke when VITE_* vars were missing from the host build — defaults keep mail working.
-const EMAILJS_PUBLIC_KEY =
-  import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'LhJ13t4vZppKNjVWS';
-const EMAILJS_SERVICE_ID =
-  import.meta.env.VITE_EMAILJS_SERVICE_ID || 'service_u9ces18';
-const EMAILJS_TEMPLATE_ID =
-  import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'template_nzzy4vt';
-// Auto-Reply is sent by EmailJS when linked on Contact Us (dashboard Auto-Reply tab).
-// Do NOT also call emailjs.send for template_2441ggp — that stacked with the link and caused 4 emails.
+import { profile } from '@/models/profile';
+import { useContactViewModel } from '@/viewmodels/useContactViewModel';
 
 const Contact = () => {
   const ref = useRef(null);
-  // Blocks double-submit before React re-renders disabled=true
-  const sendingRef = useRef(false);
-  const [status, setStatus] = useState('idle'); // idle | sending | success | error
-  
-  // React Form State tracking
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    message: '',
-    permission: false
-  });
+  const { status, formData, handleChange, handleSubmit } = useContactViewModel();
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -35,66 +14,6 @@ const Contact = () => {
   
   // Parallax translation for the big background text
   const y = useTransform(scrollYProgress, [0, 1], ["-10%", "20%"]);
-
-  // Handle input changes dynamically
-  const handleChange = (e) => {
-    const { id, value, type, checked } = e.target;
-    setStatus('idle');
-    setFormData((prev) => ({
-      ...prev,
-      [id]: type === 'checkbox' ? checked : value
-    }));
-  };
-
-  // Handle form submission via EmailJS
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    // Ignore further submits while a pair is in flight (FR-012)
-    if (sendingRef.current) return;
-
-    if (!formData.permission) {
-      alert('Please accept the contact permission checkbox.');
-      return;
-    }
-
-    if (!EMAILJS_PUBLIC_KEY || !EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID) {
-      setStatus('error');
-      return;
-    }
-
-    // Required EmailJS vars: name, email, message, title, time, reply_to (see specs/009 data-model)
-    const fullName = `${formData.firstName} ${formData.lastName}`.trim();
-    const templateParams = {
-      name: fullName,
-      title: `Portfolio message from ${fullName}`,
-      email: formData.email,
-      message: formData.message,
-      reply_to: formData.email,
-      time: new Date().toLocaleString(),
-      // Optional aliases — templates must not depend on these alone
-      from_name: fullName,
-      from_email: formData.email,
-    };
-
-    const options = { publicKey: EMAILJS_PUBLIC_KEY };
-
-    sendingRef.current = true;
-    setStatus('sending');
-
-    try {
-      // One send only. EmailJS delivers Contact Us + linked Auto-Reply (dashboard).
-      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, options);
-
-      setStatus('success');
-      setFormData({ firstName: '', lastName: '', email: '', message: '', permission: false });
-    } catch (err) {
-      console.error('EmailJS error:', err);
-      setStatus('error');
-    } finally {
-      sendingRef.current = false;
-    }
-  };
 
   return (
     <section ref={ref} id="contact" className="bg-[#0b0b0b] w-full min-h-screen relative overflow-x-hidden flex items-end scroll-mt-24 pt-28 md:pt-32 pb-28 md:pb-0 border-t border-white/10 select-none">
@@ -139,19 +58,19 @@ const Contact = () => {
           </div>
 
             <div className="flex flex-wrap gap-x-5 gap-y-2 mb-10 md:mb-12 text-xs font-mono uppercase tracking-wider text-white/70">
-              <a href="mailto:moizjawaad@gmail.com" className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">
-                moizjawaad@gmail.com
+              <a href={`mailto:${profile.email}`} className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">
+                {profile.email}
               </a>
-              <a href="tel:+923035414205" className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">
-                +92 3035414205
+              <a href={profile.phoneHref} className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">
+                {profile.phone}
               </a>
               <a
-                href="https://moizjawad.dev"
+                href={profile.siteHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors"
               >
-                moizjawad.dev
+                {profile.site}
               </a>
             </div>
 

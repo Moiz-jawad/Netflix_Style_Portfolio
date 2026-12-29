@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
 import { IconArrowUpRight } from '@tabler/icons-react';
-import { RippleButtonShader } from './ui/ripple-button-shader';
+import { RippleButtonShader } from '@/components/ui/ripple-button-shader';
+import { sectionLinks } from '@/models/navigation';
+import { useNavbarViewModel } from '@/viewmodels/useNavbarViewModel';
 
 /** Magic UI "Prism" surface in reds: black glass, lit crimson to coral along its lower edge. */
 const PRISM = `
@@ -29,27 +30,9 @@ vec3 surface(vec2 p) {
 }
 `;
 
-const sectionLinks = [
-  ['#home', 'Home'],
-  ['#about', 'About'],
-  ['#expertise', 'Expertise'],
-  ['#skills', 'Skills'],
-  ['#projects', 'Projects'],
-  ['#contact', 'Contact'],
-];
-
 /** Top-of-page nav — scrolls away with the page (not fixed/sticky). */
 const Navbar = () => {
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 768px)');
-    const closeOnWide = () => {
-      if (media.matches) setMenuOpen(false);
-    };
-    media.addEventListener('change', closeOnWide);
-    return () => media.removeEventListener('change', closeOnWide);
-  }, []);
+  const { menuOpen, toggleMenu, closeMenu } = useNavbarViewModel();
 
   return (
     <header className="relative z-50 w-full border-b border-white/10 bg-[#0b0b0b]">
@@ -75,7 +58,7 @@ const Navbar = () => {
             className="md:hidden min-h-11 min-w-11 px-3 rounded border border-white/20 text-[11px] font-mono uppercase tracking-widest text-white"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Close sections' : 'Open sections'}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={toggleMenu}
           >
             {menuOpen ? 'Close' : 'Sections'}
           </button>
@@ -105,7 +88,7 @@ const Navbar = () => {
               key={href}
               href={href}
               className="min-h-11 flex items-center px-4 text-xs font-mono uppercase tracking-widest text-white/80 hover:text-red-500"
-              onClick={() => setMenuOpen(false)}
+              onClick={closeMenu}
             >
               {label}
             </a>

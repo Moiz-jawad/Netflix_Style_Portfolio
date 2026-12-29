@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { useInView, useReducedMotion } from 'motion/react';
 import picture from '../assets/Portfolio/picture.png';
-import GlyphPortal from './ui/glyph-portal';
-import { MorphingText } from './ui/morphing-text';
-import { PixelImage } from './ui/pixel-image';
-
-// The first morph starts on entry, so the name sits second: it is the first text to settle.
-const HEADLINES = ['FULL-STACK DEV', 'MOIZ JAWAD', 'FLUTTER DEV'];
+import GlyphPortal from '@/components/ui/glyph-portal';
+import { MorphingText } from '@/components/ui/morphing-text';
+import { PixelImage } from '@/components/ui/pixel-image';
+import { headlines } from '@/models/profile';
+import { useHeroViewModel } from '@/viewmodels/useHeroViewModel';
 
 /**
  * Home entrance — Glyph Portal through "MOIZ" (Netflix-dark theme).
@@ -15,22 +12,8 @@ const HEADLINES = ['FULL-STACK DEV', 'MOIZ JAWAD', 'FLUTTER DEV'];
  * `still` renders the frozen first frame (shown on the MacBook screen in MacIntro).
  */
 const Hero = ({ still = false }) => {
-  const [scrollLength, setScrollLength] = useState(2.2);
-  const headlineRef = useRef(null);
-  const inView = useInView(headlineRef);
-  const pictureRef = useRef(null);
-  // Mostly on screen, so the reveal does not play while the stage is still fading in.
-  const pictureInView = useInView(pictureRef, { once: true, amount: 0.8 });
-  const reduceMotion = useReducedMotion();
-  const morph = inView && !reduceMotion && !still;
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    const sync = () => setScrollLength(mq.matches ? 1.65 : 2.2);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
+  const { scrollLength, headlineRef, pictureRef, morph, plainPicture, pictureInView } =
+    useHeroViewModel(still);
 
   return (
     <div id={still ? undefined : 'home'} className="relative w-full bg-[#050505]">
@@ -105,7 +88,7 @@ const Hero = ({ still = false }) => {
               {morph && (
                 <div aria-hidden="true">
                   <MorphingText
-                    texts={HEADLINES}
+                    texts={headlines}
                     className="mx-0 h-full max-w-none text-left text-[length:inherit] lg:text-[length:inherit] md:h-full font-black leading-none whitespace-nowrap"
                   />
                 </div>
@@ -137,7 +120,7 @@ const Hero = ({ still = false }) => {
                 FEATURED DEV
               </div>
               <div ref={pictureRef} role="img" aria-label="Moiz Jawad" className="h-[280px] md:h-[320px]">
-                {still || reduceMotion ? (
+                {plainPicture ? (
                   <img src={picture} alt="" className="size-full object-cover object-top rounded-xl" />
                 ) : (
                   pictureInView && (

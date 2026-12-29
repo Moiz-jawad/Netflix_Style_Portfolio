@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { milestones, techStack } from '@/models/profile';
 import NetflixGlowCard from './NetflixGlowCard';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -110,37 +111,16 @@ const About = () => {
                   Milestones & Accolades
                 </h3>
                 <ul className="space-y-3.5 text-sm text-white/80 font-light">
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-red-500 font-bold">&#8250;</span>
-                    <span>
-                      Junior Flutter Developer at{' '}
-                      <strong className="text-white">TeamX Pakistan</strong>, Karachi. Apr 2026 –
-                      Present.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-red-500 font-bold">&#8250;</span>
-                    <span>
-                      Associate Software Developer at{' '}
-                      <strong className="text-white">Qonkar Technologies</strong>, Nawabshah. Sep
-                      2025 – Dec 2025.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-red-500 font-bold">&#8250;</span>
-                    <span>
-                      Android Developer (Jun 2025 – Sep 2025) and Flutter Developer (Sep 2025) at{' '}
-                      <strong className="text-white">Digital Empowerment Network</strong>,
-                      Islamabad.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-red-500 font-bold">&#8250;</span>
-                    <span>
-                      Certificates: Dart/Flutter Bootcamp, Firebase for Flutter, Google Mobile Ads,
-                      JavaScript Essentials, Node.js &amp; Express.js Mastery, React JS Development.
-                    </span>
-                  </li>
+                  {milestones.map(({ before, company, after }) => (
+                    <li key={before} className="flex items-start gap-2.5">
+                      <span className="text-red-500 font-bold">&#8250;</span>
+                      <span>
+                        {before}
+                        {company && <strong className="text-white">{company}</strong>}
+                        {after}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
@@ -162,7 +142,7 @@ const About = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 relative z-10">
-                {['Flutter', 'Dart', 'React', 'Redux', 'Node.js', 'Express', 'MongoDB', 'Supabase'].map(
+                {techStack.map(
                   (tech) => (
                     <span
                       key={tech}
