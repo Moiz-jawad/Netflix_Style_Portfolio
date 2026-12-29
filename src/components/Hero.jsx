@@ -3,6 +3,7 @@ import { useInView, useReducedMotion } from 'motion/react';
 import picture from '../assets/Portfolio/picture.png';
 import GlyphPortal from './ui/glyph-portal';
 import { MorphingText } from './ui/morphing-text';
+import { PixelImage } from './ui/pixel-image';
 
 // The first morph starts on entry, so the name sits second: it is the first text to settle.
 const HEADLINES = ['FULL-STACK DEV', 'MOIZ JAWAD', 'FLUTTER DEV'];
@@ -17,6 +18,9 @@ const Hero = ({ still = false }) => {
   const [scrollLength, setScrollLength] = useState(2.2);
   const headlineRef = useRef(null);
   const inView = useInView(headlineRef);
+  const pictureRef = useRef(null);
+  // Mostly on screen, so the reveal does not play while the stage is still fading in.
+  const pictureInView = useInView(pictureRef, { once: true, amount: 0.8 });
   const reduceMotion = useReducedMotion();
   const morph = inView && !reduceMotion && !still;
 
@@ -132,11 +136,19 @@ const Hero = ({ still = false }) => {
               <div className="mb-2 w-fit px-3 py-1 bg-red-600 text-white font-mono text-[10px] font-bold tracking-widest rounded">
                 FEATURED DEV
               </div>
-              <img
-                src={picture}
-                alt="Moiz Jawad"
-                className="w-full h-[280px] md:h-[320px] object-cover object-top rounded-xl"
-              />
+              <div ref={pictureRef} role="img" aria-label="Moiz Jawad" className="h-[280px] md:h-[320px]">
+                {still || reduceMotion ? (
+                  <img src={picture} alt="" className="size-full object-cover object-top rounded-xl" />
+                ) : (
+                  pictureInView && (
+                    <PixelImage
+                      src={picture}
+                      grid="8x8"
+                      className="size-full md:size-full [&_img]:size-full [&_img]:object-top [&_img]:rounded-xl"
+                    />
+                  )
+                )}
+              </div>
             </div>
           </div>
         </div>
