@@ -12,6 +12,8 @@ const smooth = (a, b, n) => {
   return t * t * (3 - 2 * t);
 };
 const DEFAULT_FONT = '"Arial Black", "Arial", sans-serif';
+// shortcut: longest letter outline of "MOIZ" at font-size 100, re-measure if the word or font changes.
+const TRACE_LENGTH = 600;
 
 /** Largest opaque square, in linear time. Unlike a stem guess, it works in O, S and Ø. */
 function interior(context, char, font) {
@@ -106,6 +108,14 @@ export default function GlyphPortal({
   const length = Number.isFinite(scrollLength) ? clamp(scrollLength, 1, 8) : 2.4;
   const weight = Number.isFinite(fontWeight) ? clamp(fontWeight, 1, 1000) : 900;
   const hasFront = front != null;
+  const glyphStyle = {
+    fontFamily,
+    fontWeight: weight,
+    fontSize: 100,
+    fontKerning: 'none',
+    fontVariantLigatures: 'none',
+    letterSpacing: 0,
+  };
   const q = `:where(#${uid})`;
 
   useLayoutEffect(() => {
@@ -157,6 +167,7 @@ export default function GlyphPortal({
       }
     });
     glyph.style.fontFamily = [...available, DEFAULT_FONT].join(',');
+    marks.querySelector('text').style.fontFamily = glyph.style.fontFamily;
     // Only freeze while a face is still loading — missing desktop fonts must
     // not disable scroll motion (common on wide screens without Arial Black).
     stalled = [...document.fonts].some(
@@ -274,7 +285,9 @@ export default function GlyphPortal({
         `translate(${Math.cos(radians) * dx + Math.sin(radians) * dy - cx} ${-Math.sin(radians) * dx + Math.cos(radians) * dy - cy})`,
       );
       marks.setAttribute('transform', transform);
-      marks.style.opacity = String(1 - smooth(0.015, 0.17, p));
+      marks.style.opacity = String(1 - smooth(0.2, 0.35, p));
+      // At rest the word is only its drawn outline; the fill arrives during the zoom.
+      field.style.opacity = String(smooth(0.05, 0.3, p));
       choosing = interactive && !isStatic && p < 0.04;
       choices.inert = !choosing;
       section.dataset.gpChoosing = String(choosing);
@@ -475,9 +488,11 @@ export default function GlyphPortal({
         ${q}>[data-gp-viewport]{position:absolute;inset:0 auto auto 0;height:100vh;height:100svh;width:0;pointer-events:none;visibility:hidden;}
         ${q} [data-gp-pin]{position:relative;height:var(--gp-height,100svh);overflow:clip;isolation:isolate;container-type:size;}
         ${q} [data-gp-field]{position:absolute;inset:0;background:var(--gp-field);opacity:0;pointer-events:none;}
-        ${q}[data-gp-ready] [data-gp-field]{opacity:1;}
         ${q} [data-gp-art]{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
         ${q} [data-gp-marks]{fill:none;stroke:var(--gp-ink);opacity:.6;}
+        ${q} [data-gp-trace]{stroke-width:1;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:${TRACE_LENGTH};animation:gp-trace 5.5s linear infinite;}
+        @keyframes gp-trace{from{stroke-dashoffset:${TRACE_LENGTH};}to{stroke-dashoffset:0;}}
+        @media(prefers-reduced-motion:reduce){${q} [data-gp-trace]{animation:none;stroke-dasharray:none;}}
         ${q} [data-gp-choices]{position:absolute;inset:0;visibility:hidden;pointer-events:none;}
         ${q}[data-gp-choosing=true] [data-gp-choices]{visibility:visible;}
         ${q} [data-gp-letter]{box-sizing:border-box;position:absolute;border:0;padding:0;margin:0;background:transparent;cursor:pointer;pointer-events:auto;touch-action:pan-y;}
@@ -505,7 +520,7 @@ export default function GlyphPortal({
         ${q}[data-gp-motion=off] [data-gp-hint]{display:none;}
         ${q}[data-gp-motion=on] [data-gp-content]{margin-top:calc((var(--gp-length) - 1) * var(--gp-height));background:transparent;opacity:var(--gp-reveal,0);pointer-events:none;}
         ${q}[data-gp-motion=on][data-gp-entered=true] [data-gp-content]{pointer-events:auto;}
-        ${q}[data-gp-motion=on]:has([data-gp-content]:focus-within) [data-gp-field]{clip-path:none!important;}
+        ${q}[data-gp-motion=on]:has([data-gp-content]:focus-within) [data-gp-field]{clip-path:none!important;opacity:1!important;}
         ${q}[data-gp-motion=on] [data-gp-content]:focus-within{opacity:1;pointer-events:auto;}
         ${q}:has([data-gp-content]:focus-within) [data-gp-caption],${q}:has([data-gp-content]:focus-within) [data-gp-marks]{opacity:0;}
         ${q} [data-gp-default-title]{color:inherit;font:400 clamp(32px,5vw,72px)/1.05 Georgia,serif;letter-spacing:-.035em;max-width:13ch;margin:0 0 24px;text-wrap:balance;}
@@ -539,21 +554,21 @@ export default function GlyphPortal({
                 data-gp-glyph
                 x="0"
                 y="0"
-                style={{
-                  fontFamily,
-                  fontWeight: weight,
-                  fontSize: 100,
-                  fontKerning: 'none',
-                  fontVariantLigatures: 'none',
-                  letterSpacing: 0,
-                }}
+                style={glyphStyle}
               >
                 {text}
               </text>
             </clipPath>
+            <linearGradient id={`${uid}-ink`}>
+              <stop offset="0%" stopColor="#ff6b6b" />
+              <stop offset="100%" style={{ stopColor: 'var(--gp-field)' }} />
+            </linearGradient>
           </defs>
-          <g data-gp-marks style={{ visibility: annotations ? 'visible' : 'hidden' }}>
-            <path />
+          <g data-gp-marks>
+            <path style={{ visibility: annotations ? 'visible' : 'hidden' }} />
+            <text data-gp-trace stroke={`url(#${uid}-ink)`} style={glyphStyle}>
+              {text}
+            </text>
           </g>
         </svg>
         <div data-gp-choices role="radiogroup" aria-label="Choose the letter to enter through" inert>
