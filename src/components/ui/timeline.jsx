@@ -131,16 +131,10 @@ function DotRings({ color }) {
   ));
 }
 
-function JourneyStill({ item, placement = 'top' }) {
+function JourneyStill({ item }) {
   if (!item?.image) return null;
   return (
-    <div
-      className={`overflow-hidden rounded-[0.6vw] border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.55)] ring-1 ring-red-600/25 max-[600px]:rounded-[3vw] ${
-        placement === 'top'
-          ? 'mt-[1.2vw] h-[9vw] w-[78%] max-[600px]:mt-[3.5vw] max-[600px]:h-[min(32vw,140px)] max-[600px]:w-[90%]'
-          : 'mb-[1.2vw] h-[8vw] w-[78%] max-[600px]:mb-[3.5vw] max-[600px]:h-[min(30vw,128px)] max-[600px]:w-[90%]'
-      }`}
-    >
+    <div className="h-[7.5vw] w-[14vw] overflow-hidden rounded-[0.6vw] border border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.55)] ring-1 ring-red-600/25 max-[600px]:h-[min(30vw,15svh)] max-[600px]:w-[50vw] max-[600px]:rounded-[3vw]">
       <img
         src={item.image}
         alt={item.imageAlt || `${item.month} ${item.year}`}
@@ -149,6 +143,53 @@ function JourneyStill({ item, placement = 'top' }) {
         decoding="async"
         className="h-full w-full object-cover"
       />
+    </div>
+  );
+}
+
+// Top milestones hang above the main line and bottom ones below it; both stems end on the line.
+function Milestone({ item, index, isTop, activeColor, mutedTextStyle }) {
+  const photo = (
+    <div className={`description-${item.id}`}>
+      <JourneyStill item={item} />
+    </div>
+  );
+  return (
+    <div
+      className={`absolute h-1/2 w-[21.5vw] pl-[2.5vw] left-[calc(40vw+var(--i)*21.5vw)] max-[600px]:w-[62vw] max-[600px]:pl-[6vw] max-[600px]:left-[calc(10vw+var(--i)*62vw)] flex flex-col gap-[0.8vw] max-[600px]:gap-[2.5vw] ${
+        isTop ? 'top-0' : 'top-1/2 justify-end'
+      }`}
+      style={{ '--i': index }}
+    >
+      <div
+        className={`absolute bottom-0 left-0 w-px ${
+          isTop ? 'top-[1.1vw] max-[600px]:top-[3.2vw] origin-bottom' : 'top-0 origin-top'
+        } jl-${item.id}`}
+        style={{ backgroundColor: activeColor }}
+      />
+      <div
+        className={`absolute left-0 -translate-x-1/2 size-[1vw] max-[600px]:size-[2.5vw] rounded-full ${
+          isTop ? 'top-[0.6vw] max-[600px]:top-[2vw]' : 'bottom-0'
+        } jd-${item.id}`}
+        style={{ backgroundColor: activeColor }}
+      >
+        <DotRings color={activeColor} />
+      </div>
+
+      {!isTop && photo}
+      <h4
+        className={`title-${item.id} whitespace-nowrap font-black text-[2.2vw] leading-none max-[600px]:text-[6.4vw]`}
+      >
+        {item.year} {item.month}
+      </h4>
+      {/* Always four lines tall, so photos and titles line up across a row. */}
+      <p
+        className={`description-${item.id} min-h-[5.4em] w-[17.5vw] text-[1.35vw] font-light leading-[1.35] max-[600px]:w-[50vw] max-[600px]:text-[4.2vw] max-[600px]:line-clamp-4`}
+        style={mutedTextStyle}
+      >
+        {item.content}
+      </p>
+      {isTop && photo}
     </div>
   );
 }
@@ -330,7 +371,7 @@ export default function Timeline({
       className="h-[320vh] max-[600px]:h-[380vh] w-full relative select-none"
       style={sectionStyle}
     >
-      <div className="h-screen w-screen sticky top-0 flex flex-col pt-[11%] overflow-hidden max-[600px]:pt-4 max-[600px]:pb-4">
+      <div className="h-screen w-screen sticky top-0 flex flex-col justify-center overflow-hidden max-[600px]:justify-start max-[600px]:pt-4 max-[600px]:pb-4">
         {/* Phone: keep Episode / title pinned at the top of the sticky frame */}
         <div className="relative z-20 hidden max-[600px]:block shrink-0 px-5 pb-3">
           <p className="mb-1.5 font-mono text-[11px] uppercase tracking-[0.25em] text-red-500">
@@ -346,9 +387,9 @@ export default function Timeline({
 
         <div
           ref={wholeSliderRef}
-          className="mr-[2vw] flex h-[30vw] w-[248vw] items-center gap-[6.5vw] px-[6vw] max-[600px]:h-auto max-[600px]:min-h-0 max-[600px]:flex-1 max-[600px]:w-[820vw] max-[600px]:items-start max-[600px]:gap-[8vw] max-[600px]:px-[5vw]"
+          className="mr-[2vw] flex h-[40vw] w-[248vw] items-center gap-[6.5vw] px-[6vw] max-[600px]:h-auto max-[600px]:min-h-0 max-[600px]:flex-1 max-[600px]:w-[820vw] max-[600px]:items-start max-[600px]:gap-[8vw] max-[600px]:px-[5vw]"
         >
-          <div className="h-full w-[30vw] shrink-0 overflow-hidden rounded-[1vw] border border-white/10 shadow-[0_0_40px_rgba(229,9,20,0.15)] max-[600px]:h-[min(52vw,240px)] max-[600px]:w-[82vw] max-[600px]:rounded-[4vw]">
+          <div className="h-[30vw] w-[30vw] shrink-0 overflow-hidden rounded-[1vw] border border-white/10 shadow-[0_0_40px_rgba(229,9,20,0.15)] max-[600px]:h-[min(52vw,240px)] max-[600px]:w-[82vw] max-[600px]:rounded-[4vw]">
             <img
               src={imageUrl}
               alt={imageAlt}
@@ -358,7 +399,7 @@ export default function Timeline({
           </div>
 
           <div className="relative h-full w-full max-[600px]:min-h-[70vw]">
-            <div className="w-full absolute left-0 top-[49%] -translate-y-1/2 flex items-center h-fit max-[600px]:top-[40%]">
+            <div className="w-full absolute left-0 top-1/2 -translate-y-1/2 flex items-center h-fit">
               <div
                 className="h-[0.8vw] max-[600px]:h-[2vw] max-[600px]:w-[2vw] w-[0.8vw] rounded-full shadow-[0_0_12px_rgba(229,9,20,0.8)]"
                 style={activeStyle}
@@ -370,108 +411,29 @@ export default function Timeline({
               />
             </div>
 
-            <div className="flex h-1/2 w-full items-center justify-start gap-[1.25vw] max-[600px]:items-start">
-              <div className="h-full w-[20%] pt-[2.5vw] max-[600px]:hidden">
-                <p className="mb-3 font-mono text-[0.7vw] uppercase tracking-[0.25em] text-red-500">
-                  Episode 02 // Expertise
-                </p>
-                <h2 className="w-[75%] font-black text-[2.6vw] leading-[1.05] tracking-tight">
-                  {title}
-                </h2>
-              </div>
-              {/* Spacer on phone so milestone columns still clear the left rail */}
-              <div className="hidden max-[600px]:block w-[8vw] shrink-0" aria-hidden="true" />
-
-              <div className="w-full flex h-full gap-x-[17vw] max-[600px]:gap-x-[44vw]">
-                {topJourneyData.map((item) => (
-                  <div
-                    key={`top-${item.id}`}
-                    className="relative h-full w-[30vw] px-[3.5vw] max-[600px]:flex max-[600px]:w-[70vw] max-[600px]:flex-col max-[600px]:px-[8vw]"
-                  >
-                    <div className="w-full absolute left-0 bottom-0 top-0 h-full">
-                      <div
-                        className={`size-[1vw] max-[600px]:size-[2.5vw] translate-x-[-50%] relative aspect-square rounded-full jd-${item.id}`}
-                        style={activeStyle}
-                      >
-                        <DotRings color={activeColor} />
-                      </div>
-                      <div
-                        className={`h-[94%] w-px origin-bottom rounded-full jl-${item.id}`}
-                        style={activeStyle}
-                      />
-                    </div>
-
-                    <div className="mt-[-1vw] space-y-[1vw] max-[600px]:mt-[-2vw] max-[600px]:space-y-[3vw]">
-                      <h4
-                        className={`title-${item.id} font-black text-[2.2vw] leading-none max-[600px]:text-[6.4vw]`}
-                      >
-                        {item.year} {item.month}
-                      </h4>
-                      <p
-                        className={`description-${item.id} w-[90%] text-[1.35vw] font-light leading-[1.35] max-[600px]:w-[90%] max-[600px]:text-[4.5vw] max-[600px]:line-clamp-4`}
-                        style={mutedTextStyle}
-                      >
-                        {item.content}
-                      </p>
-                      <div className={`description-${item.id}`}>
-                        <JourneyStill item={item} placement="top" />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="absolute left-0 top-[2.5vw] w-[30vw] max-[600px]:hidden">
+              <p className="mb-3 font-mono text-[0.7vw] uppercase tracking-[0.25em] text-red-500">
+                Episode 02 // Expertise
+              </p>
+              <h2 className="font-black text-[2.6vw] leading-[1.05] tracking-tight">{title}</h2>
             </div>
+            <p
+              className="absolute left-0 top-[calc(50%+2vw)] font-mono text-[1.4vw] uppercase tracking-widest leading-none max-[600px]:hidden"
+              style={mutedTextStyle}
+            >
+              {periodLabel}
+            </p>
 
-            <div className="h-1/2 flex items-center justify-start w-full">
-              <div className="w-[34%] pt-[2vw] max-[600px]:hidden h-full">
-                <p
-                  className="font-mono text-[1.4vw] uppercase tracking-widest leading-none"
-                  style={mutedTextStyle}
-                >
-                  {periodLabel}
-                </p>
-              </div>
-              <div className="hidden max-[600px]:block w-[8vw] shrink-0" aria-hidden="true" />
-
-              <div className="w-full flex h-full gap-x-[22vw] ml-[8vw] max-[600px]:gap-x-[44vw] max-[600px]:ml-[8vw]">
-                {bottomJourneyData.map((item) => (
-                  <div
-                    key={`bottom-${item.id}`}
-                    className="relative h-full w-[25vw] px-[3.5vw] max-[600px]:w-[70vw] max-[600px]:px-[8vw]"
-                  >
-                    <div className="w-full absolute left-0 bottom-[-1%] h-full">
-                      <div
-                        className={`h-[94%] origin-top w-px rounded-full max-[600px]:h-full jl-${item.id}`}
-                        style={activeStyle}
-                      />
-                      <div
-                        className={`size-[1vw] max-[600px]:size-[2.5vw] translate-x-[-50%] relative w-auto aspect-square rounded-full jd-${item.id}`}
-                        style={activeStyle}
-                      >
-                        <DotRings color={activeColor} />
-                      </div>
-                    </div>
-
-                    <div className="flex h-full w-full flex-col justify-end space-y-[1vw] max-[600px]:space-y-[3vw]">
-                      <div className={`description-${item.id}`}>
-                        <JourneyStill item={item} placement="bottom" />
-                      </div>
-                      <h4
-                        className={`title-${item.id} font-black text-[2.2vw] leading-none max-[600px]:text-[6.4vw]`}
-                      >
-                        {item.year} {item.month}
-                      </h4>
-                      <p
-                        className={`description-${item.id} w-[90%] text-[1.35vw] font-light leading-[1.35] max-[600px]:w-[90%] max-[600px]:text-[4.5vw] max-[600px]:line-clamp-4`}
-                        style={mutedTextStyle}
-                      >
-                        {item.content}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {allJourneyItems.map((item, index) => (
+              <Milestone
+                key={item.id}
+                item={item}
+                index={index}
+                isTop={topJourneyData.includes(item)}
+                activeColor={activeColor}
+                mutedTextStyle={mutedTextStyle}
+              />
+            ))}
           </div>
         </div>
       </div>
