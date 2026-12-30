@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createAnimatable } from 'animejs';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'motion/react';
@@ -32,9 +33,57 @@ function PressableLink(props) {
   );
 }
 
+const MAX_TILT = 12;
+
+// The pointer is measured on the flat outer box; measuring the tilting one makes it jitter.
+function TiltCard({ children }) {
+  const cardRef = useRef(null);
+  const tiltRef = useRef(null);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const tilt = createAnimatable(cardRef.current, { rotateX: 400, rotateY: 400, ease: 'out(3)' });
+    tiltRef.current = tilt;
+
+    return () => {
+      tiltRef.current = null;
+      tilt.revert();
+    };
+  }, []);
+
+  const handleMove = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    cardRef.current.style.setProperty('--glow-x', `${x * 100}%`);
+    cardRef.current.style.setProperty('--glow-y', `${y * 100}%`);
+    tiltRef.current?.rotateX((0.5 - y) * MAX_TILT * 2);
+    tiltRef.current?.rotateY((x - 0.5) * MAX_TILT * 2);
+  };
+
+  const handleLeave = () => {
+    tiltRef.current?.rotateX(0);
+    tiltRef.current?.rotateY(0);
+  };
+
+  return (
+    <div className="h-full perspective-[900px]" onPointerMove={handleMove} onPointerLeave={handleLeave}>
+      <div ref={cardRef} className="h-full">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function ProjectCardBody({ project }) {
   return (
     <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(280px_circle_at_var(--glow-x,50%)_var(--glow-y,50%),rgba(229,9,20,0.28),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-red-500 bg-red-600/10 px-2.5 py-1 rounded border border-red-600/20">
           {project.episode}
@@ -232,24 +281,26 @@ const Projects = () => {
               className="hidden md:block absolute w-[80vw] md:w-[33vw] max-w-[380px] aspect-[16/10] will-change-transform"
               style={{ zIndex: 10 + i }}
             >
-              {project.repoUrl ? (
-                <PressableLink
-                  href={project.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Open ${project.title} on GitHub`}
-                  className={`${projectCardShellClass} cursor-pointer`}
-                >
-                  <ProjectCardBody project={project} />
-                </PressableLink>
-              ) : (
-                <div
-                  className={projectCardShellClass}
-                  aria-label={`${project.title} (no public repository)`}
-                >
-                  <ProjectCardBody project={project} />
-                </div>
-              )}
+              <TiltCard>
+                {project.repoUrl ? (
+                  <PressableLink
+                    href={project.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${project.title} on GitHub`}
+                    className={`${projectCardShellClass} cursor-pointer`}
+                  >
+                    <ProjectCardBody project={project} />
+                  </PressableLink>
+                ) : (
+                  <div
+                    className={projectCardShellClass}
+                    aria-label={`${project.title} (no public repository)`}
+                  >
+                    <ProjectCardBody project={project} />
+                  </div>
+                )}
+              </TiltCard>
             </div>
           ))}
 
