@@ -1,4 +1,5 @@
-import React, { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { animate, splitText, stagger } from 'animejs';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { profile } from '@/models/profile';
 import { useContactViewModel } from '@/viewmodels/useContactViewModel';
@@ -6,6 +7,30 @@ import { useContactViewModel } from '@/viewmodels/useContactViewModel';
 const Contact = () => {
   const ref = useRef(null);
   const { status, formData, handleChange, handleSubmit } = useContactViewModel();
+
+  const watermarkRef = useRef(null);
+  const revealRef = useRef(null);
+
+  // Built paused so the letters are already hidden when the section scrolls in.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const split = splitText(watermarkRef.current, { chars: true });
+    const reveal = animate(split.chars, {
+      y: ['100%', '0%'],
+      opacity: [0, 1],
+      duration: 1100,
+      delay: stagger(90, { from: 'center' }),
+      ease: 'outExpo',
+      autoplay: false,
+    });
+    revealRef.current = reveal;
+
+    return () => {
+      reveal.revert();
+      split.revert();
+    };
+  }, []);
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -26,9 +51,12 @@ const Contact = () => {
       {/* Huge Background Parallax Netflix Watermark Text */}
       <motion.div 
         style={{ y }}
+        onViewportEnter={() => revealRef.current?.play()}
+        viewport={{ once: true, amount: 0.3 }}
         className="absolute top-0 left-0 w-full h-full flex flex-col justify-start items-center overflow-hidden pointer-events-none z-0 pt-16 md:pt-12 opacity-10"
       >
-        <h1 
+        <h1
+          ref={watermarkRef}
           className="text-[25vw] leading-[0.75] font-black text-red-600 uppercase tracking-tighter select-none scale-y-[1.6] origin-top"
           style={{ fontFamily: "'Bebas Neue', 'Impact', sans-serif" }}
         >
