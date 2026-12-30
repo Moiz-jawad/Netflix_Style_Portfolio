@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { animate, stagger } from 'animejs';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion } from 'motion/react';
 import FocusPullCarousel from '@/components/ui/focus-pull-carousel';
 import { skillCategories } from '@/models/skills';
 
@@ -44,7 +46,7 @@ const slides = skillCategories.map((category, i) => ({
         <p className="max-w-[36ch] text-sm leading-relaxed text-white/85 md:text-base">{category.desc}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-t border-white/20 pt-4">
+      <div data-skill-tags className="flex flex-wrap gap-2 border-t border-white/20 pt-4">
         {category.skills.map((skill) => (
           <span
             key={skill}
@@ -79,6 +81,31 @@ const Skills = () => {
   const sectionRef = useRef(null);
   const pinRef = useRef(null);
   const carouselRef = useRef(null);
+  const tagPopsRef = useRef([]);
+
+  // One paused pop per card, played the first time that card comes into focus.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const pops = [...sectionRef.current.querySelectorAll('[data-skill-tags]')].map((row) =>
+      animate(row.children, {
+        opacity: [0, 1],
+        scale: [0.4, 1],
+        duration: 450,
+        delay: stagger(90, { start: 100 }),
+        ease: 'outBack',
+        autoplay: false,
+      }),
+    );
+    tagPopsRef.current = pops;
+
+    return () => {
+      tagPopsRef.current = [];
+      pops.forEach((pop) => pop.revert());
+    };
+  }, []);
+
+  const popTags = useCallback((index) => tagPopsRef.current[index]?.play(), []);
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -152,7 +179,11 @@ const Skills = () => {
           </p>
         </div>
 
-        <div className="relative z-10">
+        <motion.div
+          className="relative z-10"
+          onViewportEnter={() => popTags(carouselRef.current?.getActive())}
+          viewport={{ once: true, amount: 0.5 }}
+        >
           <FocusPullCarousel
             ref={carouselRef}
             slides={slides}
@@ -167,8 +198,9 @@ const Skills = () => {
             scrollLinked
             showNav={false}
             ariaLabel="Skills carousel"
+            onChange={popTags}
           />
-        </div>
+        </motion.div>
       </div>
     </section>
   );
