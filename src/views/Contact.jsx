@@ -1,8 +1,71 @@
 import { useEffect, useRef } from 'react';
-import { animate, splitText, stagger } from 'animejs';
+import { animate, createAnimatable, createDrawable, createTimeline, splitText, stagger } from 'animejs';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { profile } from '@/models/profile';
 import { useContactViewModel } from '@/viewmodels/useContactViewModel';
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The pointer is measured on the still wrapper; measuring the moving button makes it jitter.
+function SendButton({ status }) {
+  const buttonRef = useRef(null);
+  const pullRef = useRef(null);
+  const arrowRef = useRef(null);
+  const tickRef = useRef(null);
+  const sent = status === 'success';
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return undefined;
+
+    const pull = createAnimatable(buttonRef.current, { x: 400, y: 400, ease: 'out(3)' });
+    pullRef.current = pull;
+
+    return () => {
+      pullRef.current = null;
+      pull.revert();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sent) return undefined;
+
+    const tl = createTimeline()
+      .add(arrowRef.current, { x: 40, opacity: 0, duration: 450, ease: 'in(3)' })
+      .add(createDrawable(tickRef.current), { draw: ['0 0', '0 1'], duration: 500, ease: 'out(3)' });
+    if (prefersReducedMotion()) tl.complete();
+
+    return () => tl.revert();
+  }, [sent]);
+
+  const handleMove = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    pullRef.current?.x((e.clientX - rect.left - rect.width / 2) * 0.2);
+    pullRef.current?.y((e.clientY - rect.top - rect.height / 2) * 0.35);
+  };
+
+  const handleLeave = () => {
+    pullRef.current?.x(0);
+    pullRef.current?.y(0);
+  };
+
+  return (
+    <div onPointerMove={handleMove} onPointerLeave={handleLeave}>
+      <button
+        ref={buttonRef}
+        type="submit"
+        disabled={status === 'sending'}
+        className="w-full min-h-11 px-8 py-3.5 rounded bg-red-600 text-white font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-3 hover:bg-red-700 transition-[background-color,scale,opacity] duration-300 group whitespace-nowrap shadow-[0_0_20px_rgba(229,9,20,0.6)] hover:scale-105 disabled:opacity-60 disabled:hover:scale-100 disabled:cursor-not-allowed"
+      >
+        {status === 'sending' ? 'Sending…' : sent ? 'Message Sent' : 'Send Message'}
+        <svg aria-hidden="true" className="w-4 h-4 overflow-visible transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
+          <path ref={arrowRef} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          {sent && <path ref={tickRef} strokeWidth="3" d="M4 12.5l5.5 5.5L20 7" />}
+        </svg>
+      </button>
+    </div>
+  );
+}
 
 const Contact = () => {
   const ref = useRef(null);
@@ -13,7 +76,7 @@ const Contact = () => {
 
   // Built paused so the letters are already hidden when the section scrolls in.
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (prefersReducedMotion()) return undefined;
 
     const split = splitText(watermarkRef.current, { chars: true });
     const reveal = animate(split.chars, {
@@ -190,18 +253,7 @@ const Contact = () => {
                       )}
                     </div>
 
-                    <button
-                      type="submit"
-                      disabled={status === 'sending'}
-                      className="min-h-11 px-8 py-3.5 rounded bg-red-600 text-white font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-3 hover:bg-red-700 transition-all duration-300 group whitespace-nowrap shadow-[0_0_20px_rgba(229,9,20,0.6)] hover:scale-105 disabled:opacity-60 disabled:hover:scale-100 disabled:cursor-not-allowed"
-                    >
-                      {status === 'sending' ? 'Sending…' : 'Send Message'}
-                      {status !== 'sending' && (
-                        <svg className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                        </svg>
-                      )}
-                    </button>
+                    <SendButton status={status} />
                   </div>
                 </div>
               </div>
