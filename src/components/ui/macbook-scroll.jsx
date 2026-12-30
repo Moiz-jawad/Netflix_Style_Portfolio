@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { animate } from "animejs";
+import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { cn } from "@/lib/utils";
 import {
   IconBrightnessDown,
@@ -40,6 +41,8 @@ const LEANING_LID_H = 212;
 const TITLE_H = 112;
 const NAV_H = 85;
 
+const LEAN = { stiffness: 120, damping: 18 };
+
 /** Camera path for a stage of w x h, ending with the w x screenH page 1:1 at the top left. */
 function cameraFor({ w, h, screenH }) {
   const start = Math.min(1, w / 700, Math.max(0.2, (h - NAV_H - TITLE_H - 40) / LAPTOP_H));
@@ -62,8 +65,9 @@ function cameraFor({ w, h, screenH }) {
  * Pinned MacBook: the lid opens, then the camera zooms into its screen until the
  * screen is the page. `children` is a viewport-sized copy of the top of the next
  * section, which sits underneath and takes over on the last frame.
+ * `ready` starts the keyboard light wave, once nothing covers the page.
  */
-export const MacbookScroll = ({ title, badge, children }) => {
+export const MacbookScroll = ({ title, badge, ready = true, children }) => {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
   const pageRef = useRef(null);
@@ -113,6 +117,25 @@ export const MacbookScroll = ({ title, badge, children }) => {
   // The real section is exactly underneath at 1: hand over to it.
   const stageVisibility = useTransform(progress, (p) => (p >= 1 ? "hidden" : "visible"));
 
+  // The laptop leans towards the mouse, and is flat again before the zoom needs exact positions.
+  const leanX = useSpring(useMotionValue(0), LEAN);
+  const leanY = useSpring(useMotionValue(0), LEAN);
+  const presence = useTransform(progress, (p) => 1 - phase(p, 0.05, 0.32));
+  const lean = useTransform([leanX, leanY, presence], ([x, y, k]) =>
+    k === 0 ? "none" : `perspective(1200px) rotateX(${-8 * y * k}deg) rotateY(${14 * x * k}deg)`,
+  );
+
+  useEffect(() => {
+    if (reduce) return undefined;
+    const onMove = (e) => {
+      if (e.pointerType !== "mouse" || presence.get() === 0) return;
+      leanX.set((e.clientX / window.innerWidth) * 2 - 1);
+      leanY.set((e.clientY / window.innerHeight) * 2 - 1);
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [reduce, leanX, leanY, presence]);
+
   return (
     <section
       ref={sectionRef}
@@ -134,58 +157,65 @@ export const MacbookScroll = ({ title, badge, children }) => {
           {title}
         </motion.h2>
         <motion.div style={{ transform: world }} className="absolute top-0 left-0 origin-top-left">
-          {/* Base area */}
-          <motion.div
-            style={{
-              transform: base,
-              visibility: baseVisibility,
-              left: -LID_W / 2,
-              top: LID_H / 2,
-            }}
-            className="absolute h-[22rem] w-[32rem] origin-top overflow-hidden rounded-2xl bg-[#272729]"
-          >
-            {/* above keyboard bar */}
-            <div className="relative h-10 w-full">
-              <div className="absolute inset-x-0 mx-auto h-4 w-[80%] bg-[#050505]" />
-            </div>
-            <div className="relative flex">
-              <div className="mx-auto h-full w-[10%] overflow-hidden">
-                <SpeakerGrid />
+          <motion.div style={{ transform: lean, transformOrigin: "0px 110px" }}>
+            <motion.div
+              aria-hidden="true"
+              style={{ opacity: presence }}
+              className="absolute -top-[260px] -left-[480px] h-[760px] w-[960px] bg-[radial-gradient(closest-side,rgba(229,9,20,0.38),transparent)]"
+            />
+            {/* Base area */}
+            <motion.div
+              style={{
+                transform: base,
+                visibility: baseVisibility,
+                left: -LID_W / 2,
+                top: LID_H / 2,
+              }}
+              className="absolute h-[22rem] w-[32rem] origin-top overflow-hidden rounded-2xl bg-[#272729]"
+            >
+              {/* above keyboard bar */}
+              <div className="relative h-10 w-full">
+                <div className="absolute inset-x-0 mx-auto h-4 w-[80%] bg-[#050505]" />
               </div>
-              <div className="mx-auto h-full w-[80%]">
-                <Keypad />
+              <div className="relative flex">
+                <div className="mx-auto h-full w-[10%] overflow-hidden">
+                  <SpeakerGrid />
+                </div>
+                <div className="mx-auto h-full w-[80%]">
+                  <Keypad ready={ready} isShown={() => presence.get() > 0} />
+                </div>
+                <div className="mx-auto h-full w-[10%] overflow-hidden">
+                  <SpeakerGrid />
+                </div>
               </div>
-              <div className="mx-auto h-full w-[10%] overflow-hidden">
-                <SpeakerGrid />
+              <Trackpad />
+              <div className="absolute inset-x-0 bottom-0 mx-auto h-2 w-20 rounded-tl-3xl rounded-tr-3xl bg-gradient-to-t from-[#272729] to-[#050505]" />
+              {badge && <div className="pointer-events-auto absolute bottom-4 left-4">{badge}</div>}
+            </motion.div>
+            {/* Lid */}
+            <motion.div
+              style={{
+                transform: lid,
+                width: LID_W,
+                height: LID_H,
+                left: -LID_W / 2,
+                top: -LID_H / 2,
+              }}
+              className="absolute origin-bottom rounded-2xl bg-[#010101] p-2 shadow-[inset_0_0_0_1.5px_#2a2a2c]"
+            >
+              {/* clip, not hidden: hidden would count as a scroll container for what's inside. */}
+              <div className="relative h-full w-full overflow-clip rounded-lg bg-[#050505]">
+                <motion.div
+                  ref={pageRef}
+                  aria-hidden="true"
+                  inert
+                  style={{ transform: page, width: size.w }}
+                  className="absolute top-1/2 left-1/2 h-svh overflow-clip"
+                >
+                  {children}
+                </motion.div>
               </div>
-            </div>
-            <Trackpad />
-            <div className="absolute inset-x-0 bottom-0 mx-auto h-2 w-20 rounded-tl-3xl rounded-tr-3xl bg-gradient-to-t from-[#272729] to-[#050505]" />
-            {badge && <div className="pointer-events-auto absolute bottom-4 left-4">{badge}</div>}
-          </motion.div>
-          {/* Lid */}
-          <motion.div
-            style={{
-              transform: lid,
-              width: LID_W,
-              height: LID_H,
-              left: -LID_W / 2,
-              top: -LID_H / 2,
-            }}
-            className="absolute origin-bottom rounded-2xl bg-[#010101] p-2 shadow-[inset_0_0_0_1.5px_#2a2a2c]"
-          >
-            {/* clip, not hidden: hidden would count as a scroll container for what's inside. */}
-            <div className="relative h-full w-full overflow-clip rounded-lg bg-[#050505]">
-              <motion.div
-                ref={pageRef}
-                aria-hidden="true"
-                inert
-                style={{ transform: page, width: size.w }}
-                className="absolute top-1/2 left-1/2 h-svh overflow-clip"
-              >
-                {children}
-              </motion.div>
-            </div>
+            </motion.div>
           </motion.div>
         </motion.div>
       </motion.div>
@@ -204,9 +234,81 @@ export const Trackpad = () => {
   );
 };
 
-export const Keypad = () => {
+// Physical keys whose name differs from the label printed on the laptop key.
+const KEY_LABELS = { enter: "return", backspace: "delete", escape: "esc", " ": "" };
+
+/** The laptop key for a pressed physical key, matched on its printed label. */
+function findKey(pad, pressed) {
+  const name = pressed.toLowerCase();
+  const label = KEY_LABELS[name] ?? name;
+  return [...pad.querySelectorAll("[data-key]")].find((key) => {
+    const text = key.textContent.replace(/\s/g, "").toLowerCase();
+    if (label === "") return text === "" && !key.querySelector("svg, .rounded-full");
+    // Two symbols share a key ("!1"); F1-F12 are not a pair.
+    return text === label || (/^[^a-z]{2}$/.test(text) && label.length === 1 && text.includes(label));
+  });
+}
+
+function pressKey(key) {
+  animate(key.querySelector("[data-glow]"), { opacity: [1, 0], duration: 900, ease: "out(2)" });
+}
+
+/** Sends a ring of light across the keyboard, starting at `from`. */
+function ripple(pad, from) {
+  const center = (el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return [left + width / 2, top + height / 2];
+  };
+  const [x, y] = center(from);
+  const { width } = pad.getBoundingClientRect();
+  animate(pad.querySelectorAll("[data-glow]"), {
+    opacity: [0, 1, 0],
+    duration: 650,
+    delay: (glow) => {
+      const [gx, gy] = center(glow);
+      return (Math.hypot(gx - x, gy - y) / width) * 1100;
+    },
+    ease: "inOut(2)",
+  });
+}
+
+export const Keypad = ({ ready, isShown }) => {
+  const padRef = useRef(null);
+  const reduce = useReducedMotion();
+  const isShownRef = useRef(isShown);
+
+  useEffect(() => {
+    if (!ready || reduce) return undefined;
+    const pad = padRef.current;
+    const wave = setTimeout(() => ripple(pad, findKey(pad, "g")), 500);
+    const onKeyDown = (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !isShownRef.current()) return;
+      const key = findKey(pad, e.key);
+      if (key) pressKey(key);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      clearTimeout(wave);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [ready, reduce]);
+
+  const onOver = (e) => {
+    const key = e.target.closest("[data-key]");
+    if (key && !reduce && !key.contains(e.relatedTarget)) pressKey(key);
+  };
+  const onDown = (e) => {
+    const key = e.target.closest("[data-key]");
+    if (key && !reduce) ripple(padRef.current, key);
+  };
+
   return (
-    <div className="mx-1 h-full rounded-md bg-[#050505] p-1">
+    <div
+      ref={padRef}
+      onPointerOver={onOver}
+      onPointerDown={onDown}
+      className="pointer-events-auto mx-1 h-full rounded-md bg-[#050505] p-1"
+    >
       {/* First Row */}
       <div className="mb-[2px] flex w-full shrink-0 gap-[2px]">
         <KBtn
@@ -570,6 +672,7 @@ export const KBtn = ({
 }) => {
   return (
     <div
+      data-key
       className={cn(
         "rounded-[4px] p-[0.5px]",
         backlit && "bg-white/[0.2] shadow-xl shadow-white",
@@ -577,7 +680,7 @@ export const KBtn = ({
     >
       <div
         className={cn(
-          "flex h-6 w-6 items-center justify-center rounded-[3.5px] bg-[#0A090D]",
+          "relative flex h-6 w-6 items-center justify-center rounded-[3.5px] bg-[#0A090D]",
           className,
         )}
         style={{
@@ -585,9 +688,14 @@ export const KBtn = ({
             "0px -0.5px 2px 0 #0D0D0F inset, -0.5px 0px 2px 0 #0D0D0F inset",
         }}
       >
+        {/* Own layer: otherwise each fading light repaints the whole keyboard every frame. */}
+        <span
+          data-glow
+          className="will-change-[opacity] absolute inset-0 rounded-[inherit] bg-[#E50914] opacity-0 shadow-[0_0_10px_#E50914]"
+        />
         <div
           className={cn(
-            "flex w-full flex-col items-center justify-center text-[5px] text-neutral-200",
+            "relative flex w-full flex-col items-center justify-center text-[5px] text-neutral-200",
             childrenClassName,
             backlit && "text-white",
           )}

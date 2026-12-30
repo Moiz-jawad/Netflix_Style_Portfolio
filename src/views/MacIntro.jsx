@@ -6,6 +6,7 @@ import Hero from './Hero';
 /** Page opener — the camera zooms into a MacBook whose screen becomes the Hero below. */
 const MacIntro = ({ loading }) => (
   <MacbookScroll
+    ready={!loading}
     title={
       // The key restarts the one-time sweep once the preloader stops covering it.
       <DiaTextReveal
