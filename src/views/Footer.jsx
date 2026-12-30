@@ -1,8 +1,30 @@
-import React from 'react';
+import { useEffect, useRef } from 'react';
+import { animate, stagger } from 'animejs';
+import { motion } from 'motion/react';
 import { sectionLinks } from '@/models/navigation';
 import FooterSocialIcons from './FooterSocialIcons';
 
 const Footer = () => {
+  const linksRef = useRef(null);
+  const slideRef = useRef(null);
+
+  // Built paused so the links are already hidden when the footer scrolls in.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const slide = animate(linksRef.current.children, {
+      x: [-40, 0],
+      opacity: [0, 1],
+      duration: 700,
+      delay: stagger(120),
+      ease: 'outExpo',
+      autoplay: false,
+    });
+    slideRef.current = slide;
+
+    return () => slide.revert();
+  }, []);
+
   return (
     <footer className="bg-[#050505] text-white py-16 px-6 md:px-12 border-t border-white/10 select-none relative z-10">
       <div className="max-w-7xl mx-auto flex flex-col space-y-12">
@@ -19,11 +41,16 @@ const Footer = () => {
           </div>
 
           {/* Quick Navigation Links */}
-          <nav className="flex flex-wrap gap-x-4 gap-y-1 md:gap-8 text-xs font-mono uppercase tracking-widest text-white/70">
+          <motion.nav
+            ref={linksRef}
+            onViewportEnter={() => slideRef.current?.play()}
+            viewport={{ once: true, amount: 0.5 }}
+            className="flex flex-wrap gap-x-4 gap-y-1 md:gap-8 text-xs font-mono uppercase tracking-widest text-white/70"
+          >
             {sectionLinks.map(([href, label]) => (
               <a key={href} href={href} className="min-h-11 inline-flex items-center hover:text-red-500 transition-colors">{label}</a>
             ))}
-          </nav>
+          </motion.nav>
         </div>
 
         {/* Middle Section: premium animated social dock (21st Social Icons, Netflix-themed) */}
