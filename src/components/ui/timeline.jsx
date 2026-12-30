@@ -2,7 +2,8 @@
  * Horizontal scroll timeline — Hyperiux Vault / 21st Timeline.
  * Adapted for Vite + React (no "use client") and Netflix portfolio theme.
  */
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { createTimeline, stagger } from 'animejs';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -104,29 +105,30 @@ const DEFAULT_BOTTOM = [
 ];
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const COMPACT_QUERY = '(max-width: 599px)';
 
-function subscribeToReducedMotion(callback) {
-  if (typeof window === 'undefined') return () => {};
-  const mediaQueryList = window.matchMedia(REDUCED_MOTION_QUERY);
-  mediaQueryList.addEventListener('change', callback);
-  return () => mediaQueryList.removeEventListener('change', callback);
-}
-
-function getReducedMotionSnapshot() {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia?.(REDUCED_MOTION_QUERY)?.matches ?? false;
-}
-
-function getServerReducedMotionSnapshot() {
-  return false;
-}
-
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(
-    subscribeToReducedMotion,
-    getReducedMotionSnapshot,
-    getServerReducedMotionSnapshot,
+function useMediaQuery(query) {
+  const subscribe = useCallback(
+    (callback) => {
+      const mediaQueryList = window.matchMedia(query);
+      mediaQueryList.addEventListener('change', callback);
+      return () => mediaQueryList.removeEventListener('change', callback);
+    },
+    [query],
   );
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
+}
+
+// Rings that pulse out of a milestone dot when the scroll reaches it.
+function DotRings({ color }) {
+  return [0, 1].map((i) => (
+    <span
+      key={i}
+      data-ring
+      className="pointer-events-none absolute inset-0 rounded-full border-2 opacity-0"
+      style={{ borderColor: color }}
+    />
+  ));
 }
 
 function JourneyStill({ item, placement = 'top' }) {
@@ -168,7 +170,8 @@ export default function Timeline({
 }) {
   const sectionRef = useRef(null);
   const wholeSliderRef = useRef(null);
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const compact = useMediaQuery(COMPACT_QUERY);
   const animationDuration = duration ?? scrollDuration;
   const normalizedDuration = Math.max(0.2, animationDuration);
 
@@ -188,10 +191,8 @@ export default function Timeline({
       const slider = wholeSliderRef.current;
       if (!section || !slider) return;
 
-      const compactMq = window.matchMedia('(max-width: 599px)');
-      const isMobile = () => compactMq.matches;
-      const slidePercent = () => (isMobile() ? -57 : -65);
-      const lineWidth = () => (isMobile() ? '65%' : '98%');
+      const slidePercent = compact ? -57 : -65;
+      const lineWidth = compact ? '65%' : '98%';
       const items = allJourneyItems;
 
       // One scrubbed timeline: progress is 0 when the section first pins
@@ -201,7 +202,7 @@ export default function Timeline({
 
       if (reducedMotion) {
         gsap.set(slider, { xPercent: 0 });
-        gsap.set('.journey-line', { width: lineWidth() });
+        gsap.set('.journey-line', { width: lineWidth });
         items.forEach((item) => {
           gsap.set(`.jl-${item.id}`, { scaleY: 1 });
           gsap.set(`.jd-${item.id}`, { scale: 1 });
@@ -229,6 +230,23 @@ export default function Timeline({
         gsap.set(`.description-${item.id}`, { opacity: 0, y: 20 });
       });
 
+      // GSAP owns the dots and copy; anime.js only moves the rings and the photo inside its frame.
+      const arrivals = items.map((item) =>
+        createTimeline({ autoplay: false })
+          .add(section.querySelectorAll(`.jd-${item.id} [data-ring]`), {
+            scale: [1, 5],
+            opacity: [0.9, 0],
+            duration: 1100,
+            delay: stagger(220),
+            ease: 'out(3)',
+          })
+          .add(
+            section.querySelectorAll(`.description-${item.id} img`),
+            { scale: [1.35, 1], duration: 1300, ease: 'out(4)' },
+            0,
+          ),
+      );
+
       const tl = gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
@@ -244,31 +262,40 @@ export default function Timeline({
       tl.fromTo(
         slider,
         { xPercent: 0 },
-        { xPercent: () => slidePercent(), duration: 1, ease: 'none' },
+        { xPercent: slidePercent, duration: 1, ease: 'none' },
         0,
       );
 
       tl.fromTo(
         '.journey-line',
         { width: '0%' },
-        { width: () => lineWidth(), duration: 0.95, ease: 'none' },
+        { width: lineWidth, duration: 0.95, ease: 'none' },
         0.05,
       );
 
-      items.forEach((item, index) => {
-        const at = 0.1 + (index / Math.max(items.length - 1, 1)) * 0.75;
+      // Reveal each milestone as it crosses the screen: starts at 85% of the width, done by 50%.
+      const travel = (slider.offsetWidth * -slidePercent) / 100;
+      const reveal = (window.innerWidth * 0.35) / travel;
 
-        tl.to(`.jl-${item.id}`, { scaleY: 1, duration: 0.18 }, at);
-        tl.to(`.jd-${item.id}`, { scale: 1, duration: 0.18 }, at);
+      items.forEach((item, index) => {
+        const { left } = section.querySelector(`.jd-${item.id}`).parentElement.getBoundingClientRect();
+        const at = Math.max(0.05, (left - window.innerWidth * 0.85) / travel);
+
+        tl.to(`.jl-${item.id}`, { scaleY: 1, duration: reveal }, at);
+        tl.to(
+          `.jd-${item.id}`,
+          { scale: 1, duration: reveal, onComplete: () => arrivals[index].play() },
+          at,
+        );
         tl.to(
           `.title-${item.id}`,
-          { opacity: 1, y: 0, duration: 0.22, ease: 'power2.out' },
-          at + 0.02,
+          { opacity: 1, y: 0, duration: reveal, ease: 'power2.out' },
+          at + reveal * 0.1,
         );
         tl.to(
           `.description-${item.id}`,
-          { opacity: 1, y: 0, duration: 0.22, ease: 'power2.out' },
-          at + 0.05,
+          { opacity: 1, y: 0, duration: reveal, ease: 'power2.out' },
+          at + reveal * 0.25,
         );
       });
 
@@ -281,13 +308,17 @@ export default function Timeline({
       requestAnimationFrame(() => ScrollTrigger.refresh());
 
       return () => {
+        // The shared context only cleans up on unmount, so a layout change must drop the old scrub.
+        tl.scrollTrigger?.kill();
+        tl.kill();
+        arrivals.forEach((arrival) => arrival.revert());
         window.removeEventListener('resize', handleResize);
         window.removeEventListener('orientationchange', handleResize);
         window.visualViewport?.removeEventListener('resize', handleResize);
       };
     },
     {
-      dependencies: [normalizedDuration, reducedMotion, topJourneyData, bottomJourneyData],
+      dependencies: [normalizedDuration, reducedMotion, compact, topJourneyData, bottomJourneyData],
       scope: sectionRef,
     },
   );
@@ -361,7 +392,9 @@ export default function Timeline({
                       <div
                         className={`size-[1vw] max-[600px]:size-[2.5vw] translate-x-[-50%] relative aspect-square rounded-full jd-${item.id}`}
                         style={activeStyle}
-                      />
+                      >
+                        <DotRings color={activeColor} />
+                      </div>
                       <div
                         className={`h-[94%] w-px origin-bottom rounded-full jl-${item.id}`}
                         style={activeStyle}
@@ -414,7 +447,9 @@ export default function Timeline({
                       <div
                         className={`size-[1vw] max-[600px]:size-[2.5vw] translate-x-[-50%] relative w-auto aspect-square rounded-full jd-${item.id}`}
                         style={activeStyle}
-                      />
+                      >
+                        <DotRings color={activeColor} />
+                      </div>
                     </div>
 
                     <div className="flex h-full w-full flex-col justify-end space-y-[1vw] max-[600px]:space-y-[3vw]">
