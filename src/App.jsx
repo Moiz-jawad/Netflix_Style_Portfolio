@@ -6,6 +6,7 @@ import Navbar from './views/Navbar';
 import MacIntro from './views/MacIntro';
 import Hero from './views/Hero';
 import About from './views/About';
+import StackPhone from './views/StackPhone';
 import Expertise from './views/Expertise';
 import Skills from './views/Skills';
 import Projects from './views/Projects';
@@ -25,6 +26,7 @@ function App() {
         <MacIntro loading={loading} />
         <Hero />
         <About />
+        <StackPhone />
         <Expertise />
         <Skills />
         <Projects />
