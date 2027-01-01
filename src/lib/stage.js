@@ -35,7 +35,7 @@ export async function createStage(THREE, { canvas, setup, frame, resize, maxRati
   const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };           // -1..1, eased
-  let ratio = Math.min(devicePixelRatio || 1, maxRatio);
+  let ratio = Math.min(Math.max(devicePixelRatio || 1, minRatio), maxRatio); // above the screen's own = supersampled
   let width = 0, height = 0, visible = true, lost = false, raf = 0, last = 0, time = 0, dirty = true;
 
   function fit() {

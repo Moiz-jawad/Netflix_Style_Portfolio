@@ -121,7 +121,7 @@ function flipScreen(before, after) {
       varying vec2 vUv;
       varying float vLocal;
       void main() {
-        vec4 c = vLocal < 0.5 ? texture2D(before, vUv) : texture2D(after, vUv);
+        vec4 c = vLocal < 0.5 ? texture2D(before, vUv, -0.75) : texture2D(after, vUv, -0.75);
         if (c.a < 0.5) discard;
         float edge = sin(vLocal * 3.14159);
         gl_FragColor = vec4(c.rgb * (1.0 - edge * 0.45) + vec3(0.12) * pow(edge, 6.0), c.a);
@@ -166,7 +166,7 @@ const canvas2d = (scale = 1) => {
 const texture = (canvas) => {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 16;
   return map;
 };
 
@@ -302,9 +302,13 @@ export async function createPhoneScene({ canvas, section, texts, onChapter }) {
 
   const plane = new THREE.PlaneGeometry(W - 0.18, H - 0.18);
   const others = views.filter((view) => view !== 'home').map((name, i) => {
-    const face = canvas2d(0.5);
+    const face = canvas2d(innerWidth < 768 ? 0.5 : 1); // side phones are tiny on a narrow screen
     paint(face, name, { time: '9:41', photo: picture });
     const material = new THREE.MeshBasicMaterial({ map: texture(face), transparent: true, toneMapped: false });
+    // Sample one mip level sharper, so small text stays readable.
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vMapUv, -0.75);');
+    };
     const front = new THREE.Mesh(plane, material);
     front.position.z = 0.1735;
     const group = new THREE.Group();
@@ -396,8 +400,9 @@ export async function createPhoneScene({ canvas, section, texts, onChapter }) {
   const stage = await createStage(THREE, {
     canvas,
     fov: 26,
+    // Never trade sharpness for speed: the screens are mostly small text.
     maxRatio: 2,
-    minRatio: 1,
+    minRatio: Math.min(2, Math.max(1.5, devicePixelRatio)),
     setup({ scene, camera, renderer }) {
       camera3d = camera;
       camera.position.z = 21.66; // 10 world units fill the height
